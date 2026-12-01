@@ -10,9 +10,7 @@
 > [!IMPORTANT]
 > Golden-Time은 포트폴리오/프로토타입입니다. 의료기기나 진단 시스템이 아니며 119, 의료진의 판단, 실제 병원의 수용 가능 여부 확인을 대체하지 않습니다.
 
-<p align="center">
-  <img src="docs/demo.gif" alt="Golden-Time 데모 — 현재 위치 기준 응급실 목록, 가용 병상 정렬, 지도 보기" width="880">
-</p>
+https://github.com/user-attachments/assets/c81b889c-9dbe-4c22-8c4a-0fe58e50e407
 
 <p align="center"><sub>1/3 실시간 가용 병상 → 2/3 지도·이송 경로 → 3/3 병상순 정렬 (부산 좌표에서 실제 E-Gen 응답으로 녹화, 28초)</sub></p>
 
