@@ -14,7 +14,7 @@
   <img src="docs/demo.gif" alt="Golden-Time 데모 — 현재 위치 기준 응급실 목록, 가용 병상 정렬, 지도 보기" width="880">
 </p>
 
-<p align="center"><sub>부산 좌표에서 실제 E-Gen 실시간 병상과 카카오 경로로 조회한 화면입니다. 병상 수치는 조회 시점 값입니다.</sub></p>
+<p align="center"><sub>1/3 실시간 가용 병상 → 2/3 지도·이송 경로 → 3/3 병상순 정렬 (부산 좌표에서 실제 E-Gen 응답으로 녹화, 20초)</sub></p>
 
 ---
 
