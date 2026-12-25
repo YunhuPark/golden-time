@@ -65,7 +65,8 @@ export function useGeolocation(
   useEffect(() => {
     const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     const timeoutDuration = isMobile ? 10000 : 30000;
-    const fallbackDuration = isMobile ? 12000 : 35000;
+    // 권한 창에 답하지 않으면 브라우저 timeout이 시작되지 않으므로 별도 타이머로 기본 위치를 먼저 보여 준다
+    const fallbackDuration = isMobile ? 12000 : 6000;
 
     console.log(`🌍 Device: ${isMobile ? 'Mobile' : 'Desktop'}, Timeout: ${timeoutDuration/1000}s, Fallback: ${fallbackDuration/1000}s`);
 
@@ -169,6 +170,7 @@ export function useGeolocation(
 
     try {
       let timedOut = false;
+      let isActive = true;
 
       const fallbackTimeout = setTimeout(() => {
         timedOut = true;
@@ -189,7 +191,8 @@ export function useGeolocation(
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          if (timedOut) return;
+          if (!isActive) return;
+          // 기본 위치로 넘어간 뒤에 도착했더라도 실제 위치로 바꾼다
           clearTimeout(fallbackTimeout);
           console.log('✅ Geolocation success:', {
             accuracy: position.coords.accuracy,
@@ -197,7 +200,21 @@ export function useGeolocation(
           handleSuccess(position);
         },
         (error) => {
-          if (timedOut) return;
+          if (!isActive) return;
+          // 이미 기본 위치를 쓰는 중이면 다시 검색하지 않고, 권한 거부일 때만 안내를 바꾼다
+          if (timedOut) {
+            if (error.code === error.PERMISSION_DENIED) {
+              setState((prev) => ({
+                ...prev,
+                error: {
+                  type: 'PERMISSION_DENIED',
+                  message: '위치 접근 권한이 거부되었습니다. 수동으로 위치를 입력하거나 권한을 허용해주세요.',
+                  code: error.code,
+                },
+              }));
+            }
+            return;
+          }
           clearTimeout(fallbackTimeout);
           handleError(error);
         },
@@ -205,6 +222,7 @@ export function useGeolocation(
       );
 
       return () => {
+        isActive = false;
         clearTimeout(fallbackTimeout);
       };
     } catch (e) {
