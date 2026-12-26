@@ -2,7 +2,7 @@ import { Hospital } from '../entities/Hospital';
 import { AIAnalysisContext } from '../types/AIContext';
 import { HospitalAICardService } from './HospitalAICardService';
 import { Coordinates } from '../valueObjects/Coordinates';
-import { estimateTravelSeconds } from './TravelTimeEstimator';
+import { createTravelTimeEstimator } from './TravelTimeEstimator';
 
 type TravelSecondsOf = (hospital: Hospital) => number | null;
 
@@ -26,10 +26,11 @@ export class HospitalRankingService {
 
     // 경로는 일부 병원만 계산한다. 나머지를 0점으로 두면 병상만 많은 먼 병원이
     // 앞에 오고, 가까운 병원은 경로를 계산할 후보에도 들지 못한다.
+    const estimate = origin ? createTravelTimeEstimator(hospitals, origin) : null;
     const travelSeconds = new Map<Hospital, number | null>(
       hospitals.map((hospital) => [
         hospital,
-        hospital.routeDuration ?? (origin ? estimateTravelSeconds(hospital, origin) : null),
+        hospital.routeDuration ?? (estimate ? estimate(hospital) : null),
       ])
     );
     const travelSecondsOf: TravelSecondsOf = (hospital) => travelSeconds.get(hospital) ?? null;
