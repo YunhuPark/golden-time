@@ -77,6 +77,27 @@ describe('HospitalSortService — TIME', () => {
     expect(names(sorted)).toEqual(['경로있음', '경로없음']);
   });
 
+  // 회귀 방지: 0.9km 거리의 0병상 병원이 시간순 맨 위에 나왔다.
+  it('가용 병상이 없거나 운영하지 않는 병원은 더 가까워도 뒤에 둔다', () => {
+    const hospitals = [
+      hospital('0병상 5분', { availableBeds: 0, routeDuration: 300 }),
+      hospital('미운영 6분', { availableBeds: 9, isOperating: false, routeDuration: 360 }),
+      hospital('병상있음 20분', { availableBeds: 3, routeDuration: 1200 }),
+      hospital('병상있음 10분', { availableBeds: 1, routeDuration: 600 }),
+      hospital('병상있음 경로없음', { availableBeds: 5 }),
+    ];
+
+    const sorted = HospitalSortService.sortHospitals(hospitals, 'TIME', SEOUL_CITY_HALL);
+
+    expect(names(sorted)).toEqual([
+      '병상있음 10분',
+      '병상있음 20분',
+      '병상있음 경로없음',
+      '0병상 5분',
+      '미운영 6분',
+    ]);
+  });
+
   it('경로 정보가 없는 병원끼리는 가까운 순으로 둔다', () => {
     const hospitals = [
       hospital('수원', { coordinates: new Coordinates(37.2636, 127.0286) }),
