@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Hospital } from '../entities/Hospital';
 import { Coordinates } from '../valueObjects/Coordinates';
-import { selectRouteCandidates } from './routeCandidates';
+import { selectMissingTopRoutes, selectRouteCandidates } from './routeCandidates';
 import { estimateTravelSeconds } from './TravelTimeEstimator';
 
 const origin = new Coordinates(37.5, 127);
@@ -22,6 +22,15 @@ describe('selectRouteCandidates', () => {
   it('두 순서가 같으면 10곳만 계산한다', () => {
     const ranked = Array.from({ length: 30 }, (_, index) => at(index));
     expect(selectRouteCandidates(ranked, origin)).toHaveLength(10);
+  });
+});
+
+describe('selectMissingTopRoutes', () => {
+  it('상위 10곳 중 아직 계산해 보지 않은 병원만 고른다', () => {
+    const ranked = Array.from({ length: 12 }, (_, index) => at(index));
+    const attempted = new Set(['h0', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7']);
+
+    expect(selectMissingTopRoutes(ranked, attempted).map((h) => h.id)).toEqual(['h8', 'h9']);
   });
 });
 

@@ -25,7 +25,11 @@ import { logError, logEvent } from '../../infrastructure/monitoring/telemetry';
 import { Hospital } from '../../domain/entities/Hospital';
 import { applyFilters } from '../../domain/types/HospitalFilter';
 import { HospitalRankingService } from '../../domain/services/HospitalRankingService';
-import { selectRouteCandidates } from '../../domain/services/routeCandidates';
+import {
+  MAX_ROUTE_ROUNDS,
+  selectMissingTopRoutes,
+  selectRouteCandidates,
+} from '../../domain/services/routeCandidates';
 import { HospitalSpecialtyService } from '../../domain/services/HospitalSpecialtyService';
 
 /**
@@ -239,38 +243,47 @@ export const HomePage: React.FC = () => {
         });
 
         void (async () => {
+          const attemptedIds = new Set<string>();
+          let ranked = result.hospitals;
+          let batch = routeCandidates;
+
           try {
-            const fetchedHospitals = await repository.loadMoreRouteInfo(
-              userLocation,
-              routeCandidates,
-              0,
-              routeCandidates.length
-            );
-            if (isCancelled || searchRequestIdRef.current !== currentReqId) return;
+            for (let round = 1; batch.length > 0; round += 1) {
+              batch.forEach(h => attemptedIds.add(h.id));
+              const fetchedHospitals = await repository.loadMoreRouteInfo(userLocation, batch, 0, batch.length);
+              if (isCancelled || searchRequestIdRef.current !== currentReqId) return;
 
-            setRouteCalcStatus(prev => {
-              const nextStatus = { ...prev };
-              fetchedHospitals.forEach(h => {
-                if (h.routeDuration === undefined) {
-                  nextStatus[h.id] = 'FAILED';
-                } else {
-                  delete nextStatus[h.id];
-                }
+              const routedById = new Map(fetchedHospitals.map(h => [h.id, h]));
+              ranked = HospitalRankingService.rankHospitals(
+                ranked.map(h => routedById.get(h.id) ?? h),
+                aiContext,
+                userLocation
+              );
+              batch = round < MAX_ROUTE_ROUNDS ? selectMissingTopRoutes(ranked, attemptedIds) : [];
+
+              const nextBatch = batch;
+              setRouteCalcStatus(prev => {
+                const nextStatus = { ...prev };
+                fetchedHospitals.forEach(h => {
+                  if (h.routeDuration === undefined) {
+                    nextStatus[h.id] = 'FAILED';
+                  } else {
+                    delete nextStatus[h.id];
+                  }
+                });
+                nextBatch.forEach(h => { nextStatus[h.id] = 'CALCULATING'; });
+                return nextStatus;
               });
-              return nextStatus;
-            });
-
-            const routedById = new Map(fetchedHospitals.map(h => [h.id, h]));
-            const newAllHospitals = result.hospitals.map(h => routedById.get(h.id) ?? h);
-            const finalRanked = HospitalRankingService.rankHospitals(newAllHospitals, aiContext, userLocation);
-            setHospitals(finalRanked, result.warning);
-            console.log(`✅ Final ranking completed with route info for ${routeCandidates.length} hospitals`);
+              setHospitals(ranked, result.warning);
+            }
+            console.log(`✅ Final ranking completed with route info for ${attemptedIds.size} hospitals`);
           } catch (routeErr) {
             console.error('Failed to calculate routes in background:', routeErr);
             if (!isCancelled && searchRequestIdRef.current === currentReqId) {
+              const failedBatch = batch;
               setRouteCalcStatus(prev => {
                 const nextStatus = { ...prev };
-                routeCandidates.forEach(h => { nextStatus[h.id] = 'FAILED'; });
+                failedBatch.forEach(h => { nextStatus[h.id] = 'FAILED'; });
                 return nextStatus;
               });
             }
