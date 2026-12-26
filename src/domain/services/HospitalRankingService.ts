@@ -118,14 +118,16 @@ export class HospitalRankingService {
 
   /**
    * 실시간 응급실 가용병상 수를 직접 점수화합니다.
-   * 0=만실, 1~4=제한, 5~9=양호, 10+=충분으로 단순화해
-   * 잘못된 '총병상 대비 비율' 추정을 사용하지 않습니다.
+   * '총병상 대비 비율'은 정확히 알 수 없어 쓰지 않습니다.
+   *
+   * 환자 한 명에게 필요한 병상은 하나이므로 5개부터는 모두 충분하다고 보고,
+   * 그 이상은 이동시간으로 순서를 정합니다. 1~4개는 도착하기 전에 찰 수 있어
+   * 적을수록 점수를 낮춥니다.
    */
   private static calculateBedAvailabilityScore(hospital: Hospital): number {
     const beds = hospital.availableBeds;
     if (beds <= 0) return 0;
-    if (beds <= 4) return 15;
-    if (beds <= 9) return 24 + (beds - 5) * 1.25;
+    if (beds < 5) return 11 + beds * 4;
     return 30;
   }
 
