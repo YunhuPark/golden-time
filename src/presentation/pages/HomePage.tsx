@@ -25,6 +25,7 @@ import { logError, logEvent } from '../../infrastructure/monitoring/telemetry';
 import { Hospital } from '../../domain/entities/Hospital';
 import { applyFilters } from '../../domain/types/HospitalFilter';
 import { HospitalRankingService } from '../../domain/services/HospitalRankingService';
+import { selectRouteCandidates } from '../../domain/services/routeCandidates';
 import { HospitalSpecialtyService } from '../../domain/services/HospitalSpecialtyService';
 
 /**
@@ -223,13 +224,13 @@ export const HomePage: React.FC = () => {
 
         if (isCancelled) return;
         setHospitals(result.hospitals, result.warning);
-        console.log(`✅ Showing ${result.hospitals.length} hospitals immediately; enriching top 10 route info in background`);
+        console.log(`✅ Showing ${result.hospitals.length} hospitals immediately; enriching route info in background`);
 
         searchRequestIdRef.current += 1;
         const currentReqId = searchRequestIdRef.current;
-        const top10 = result.hospitals.slice(0, 10);
+        const routeCandidates = selectRouteCandidates(result.hospitals, userLocation);
         const newRouteCalcStatus: Record<string, 'CALCULATING' | 'FAILED'> = {};
-        top10.forEach(h => { newRouteCalcStatus[h.id] = 'CALCULATING'; });
+        routeCandidates.forEach(h => { newRouteCalcStatus[h.id] = 'CALCULATING'; });
         setRouteCalcStatus(newRouteCalcStatus);
 
         logEvent('hospital_search_success', {
@@ -239,7 +240,12 @@ export const HomePage: React.FC = () => {
 
         void (async () => {
           try {
-            const fetchedHospitals = await repository.loadMoreRouteInfo(userLocation, result.hospitals, 0, 10);
+            const fetchedHospitals = await repository.loadMoreRouteInfo(
+              userLocation,
+              routeCandidates,
+              0,
+              routeCandidates.length
+            );
             if (isCancelled || searchRequestIdRef.current !== currentReqId) return;
 
             setRouteCalcStatus(prev => {
@@ -254,16 +260,17 @@ export const HomePage: React.FC = () => {
               return nextStatus;
             });
 
-            const newAllHospitals = [...fetchedHospitals, ...result.hospitals.slice(10)];
-            const finalRanked = HospitalRankingService.rankHospitals(newAllHospitals, aiContext);
+            const routedById = new Map(fetchedHospitals.map(h => [h.id, h]));
+            const newAllHospitals = result.hospitals.map(h => routedById.get(h.id) ?? h);
+            const finalRanked = HospitalRankingService.rankHospitals(newAllHospitals, aiContext, userLocation);
             setHospitals(finalRanked, result.warning);
-            console.log(`✅ Final ranking completed with route info for top 10 hospitals`);
+            console.log(`✅ Final ranking completed with route info for ${routeCandidates.length} hospitals`);
           } catch (routeErr) {
             console.error('Failed to calculate routes in background:', routeErr);
             if (!isCancelled && searchRequestIdRef.current === currentReqId) {
               setRouteCalcStatus(prev => {
                 const nextStatus = { ...prev };
-                top10.forEach(h => { nextStatus[h.id] = 'FAILED'; });
+                routeCandidates.forEach(h => { nextStatus[h.id] = 'FAILED'; });
                 return nextStatus;
               });
             }

@@ -77,6 +77,17 @@ describe('HospitalSortService — TIME', () => {
     expect(names(sorted)).toEqual(['경로있음', '경로없음']);
   });
 
+  it('경로 정보가 없는 병원끼리는 가까운 순으로 둔다', () => {
+    const hospitals = [
+      hospital('수원', { coordinates: new Coordinates(37.2636, 127.0286) }),
+      hospital('서울'),
+    ];
+
+    const sorted = HospitalSortService.sortHospitals(hospitals, 'TIME', SEOUL_CITY_HALL);
+
+    expect(names(sorted)).toEqual(['서울', '수원']);
+  });
+
   // 회귀 방지: falsy 검사(!timeA)를 쓰면 0초가 "경로 정보 없음"으로 취급되어
   // 바로 옆 병원이 목록 맨 아래로 밀린다.
   it('소요시간 0초를 경로 없음으로 보지 않는다', () => {
