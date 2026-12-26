@@ -31,7 +31,7 @@ export const SORT_OPTIONS: SortOptionMeta[] = [
     value: 'TIME',
     label: '시간순',
     icon: '🚗',
-    description: '빠른 도착 순',
+    description: '병상 있는 곳부터 빠른 순',
   },
   {
     value: 'DISTANCE',

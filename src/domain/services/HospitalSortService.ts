@@ -67,12 +67,18 @@ export class HospitalSortService {
 
   /**
    * 시간순 정렬 (빠른 도착 순)
+   * - 지금 받을 수 있는 병원(운영 중이고 가용 병상 있음) 우선.
+   *   급할 때 맨 위 병원부터 누르기 쉬우므로 0병상 병원은 빼지 않고 뒤에 둔다
    * - 경로 정보가 있는 병원 우선
    * - 소요시간이 짧은 순
    * - 경로 정보 없으면 뒤로 보내고, 그 안에서는 가까운 순
    */
   private static sortByTime(hospitals: Hospital[], userLocation: Coordinates | null): Hospital[] {
+    const canAccept = (hospital: Hospital) => hospital.isOperating && hospital.availableBeds > 0;
+
     return hospitals.sort((a, b) => {
+      if (canAccept(a) !== canAccept(b)) return canAccept(a) ? -1 : 1;
+
       // 0초는 "경로 없음"이 아니라 "바로 옆"이다. 나머지 코드와 같은 기준으로
       // 경로 유무를 판단한다.
       const timeA = a.routeDuration ?? null;
