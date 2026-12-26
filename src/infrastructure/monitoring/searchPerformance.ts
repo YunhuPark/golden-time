@@ -157,7 +157,8 @@ export const recordRouteEnrichmentPerformance = (
   routeCount: number
 ): void => {
   const state = getState(searchId);
-  if (!state || state.status === 'failed') return;
+  // 첫 화면의 빈 이동시간을 채우는 추가 계산은 검색 성능에 다시 기록하지 않는다.
+  if (!state || state.status === 'failed' || state.status === 'complete') return;
 
   const finishedAt = nowMs();
   state.routeCount = routeCount;

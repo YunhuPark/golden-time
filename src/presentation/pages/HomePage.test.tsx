@@ -47,11 +47,11 @@ vi.mock('../../data/repositories/HospitalRepositoryImpl', () => ({
   }),
 }));
 
-function makeHospital(id: string, name: string, routeDuration?: number): Hospital {
+function makeHospital(id: string, name: string, routeDuration?: number, latitude = 37.5): Hospital {
   return new Hospital(
     id,
     name,
-    new Coordinates(37.5, 127),
+    new Coordinates(latitude, 127),
     '서울특별시 테스트 주소',
     '02-0000-0000',
     null,
@@ -189,6 +189,54 @@ describe('HomePage Async Route & Unmount Handling', () => {
     });
 
     expect(useAppStore.getState().hospitals[0]?.id).toBe('new');
+  });
+
+  describe('추천 상위 10곳의 빈 이동시간 채우기', () => {
+    // 가까운 순으로 h0..h39. 실제 시간이 어림보다 훨씬 길면 계산하지 않은 병원이 올라온다.
+    const nearby = () =>
+      Array.from({ length: 40 }, (_, index) => makeHospital(`h${index}`, `H${index}`, undefined, 37 + index * 0.01));
+    const slowRoutes = async (_location: unknown, hospitals: Hospital[]) =>
+      hospitals.map((h) => makeHospital(h.id, h.name, 3600 + Number(h.id.slice(1)), h.coordinates.latitude));
+    const batches = () =>
+      mockLoadMoreRouteInfo.mock.calls.map((call) => (call[1] as Hospital[]).map((h) => h.id));
+
+    it('10위 안에 새로 올라온 병원만 이어서 계산하고 세 번에서 멈춘다', async () => {
+      mockFindNearby.mockResolvedValue(nearby());
+      mockLoadMoreRouteInfo.mockImplementation(slowRoutes);
+
+      render(<HomePage />);
+      await waitFor(() => expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(3));
+      await act(async () => {});
+
+      const ids = batches().flat();
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(3);
+    });
+
+    it('경로 계산에 실패한 병원을 다시 부르지 않는다', async () => {
+      mockFindNearby.mockResolvedValue(nearby().slice(0, 10));
+      mockLoadMoreRouteInfo.mockImplementation(async (_location, hospitals) => hospitals);
+
+      render(<HomePage />);
+      await waitFor(() => expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+
+      expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(1);
+    });
+
+    it('추가 계산이 실패해도 앞서 계산한 순위를 유지한다', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockFindNearby.mockResolvedValue(nearby());
+      mockLoadMoreRouteInfo.mockImplementationOnce(slowRoutes).mockRejectedValueOnce(new Error('quota'));
+
+      render(<HomePage />);
+      await waitFor(() => expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(2));
+      await act(async () => {});
+
+      const { hospitals } = useAppStore.getState();
+      expect(hospitals).toHaveLength(40);
+      expect(hospitals.filter((h) => h.routeDuration !== undefined)).toHaveLength(batches()[0]?.length ?? 0);
+    });
   });
 
   it('does not apply background route results after unmount', async () => {
