@@ -134,12 +134,26 @@ describe('HospitalRankingService 점수 구성', () => {
     it.each([
       [0, 0],
       [1, 15],
-      [4, 15],
-      [5, 24],
+      [2, 19],
+      [4, 27],
+      [5, 30],
       [10, 30],
       [50, 30],
     ])('가용 병상 %i개는 %i점이다', (beds, expected) => {
       expect(analyze(hospital('h', { availableBeds: beds })).bedScore).toBe(expected);
+    });
+
+    // 2026-12-26 14:35 실제 사이트: 7분·5병상 병원이 27분·11병상 병원보다 아래에 있었다.
+    it('병상이 5개 이상이면 병상 수보다 이동시간으로 순서를 정한다', () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      const ranked = HospitalRankingService.rankHospitals([
+        hospital('27분 11병상', { availableBeds: 11, routeDuration: 27 * 60 }),
+        hospital('7분 5병상', { availableBeds: 5, routeDuration: 7 * 60 }),
+        hospital('116분 26병상', { availableBeds: 26, routeDuration: 116 * 60 }),
+      ]);
+
+      expect(ranked.map((h) => h.id)).toEqual(['7분 5병상', '27분 11병상', '116분 26병상']);
+      vi.restoreAllMocks();
     });
 
     it('병상이 많을수록 점수가 줄지 않는다', () => {
