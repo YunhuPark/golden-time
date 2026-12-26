@@ -24,7 +24,7 @@ export class HospitalMapper {
       const isOperating = basicInfo.dutyEryn === '1';
       const specializations = this.parseSpecializations(basicInfo);
       const traumaLevel = this.parseTraumaLevel(basicInfo.dutyEmcls);
-      const lastUpdated = bedInfo?.hvidate ? new Date(bedInfo.hvidate) : new Date();
+      const lastUpdated = this.parseUpdatedAt(bedInfo?.hvidate) ?? new Date();
 
       return new Hospital(
         basicInfo.hpid,
@@ -67,6 +67,22 @@ export class HospitalMapper {
     }
 
     return hospitals;
+  }
+
+  /**
+   * E-Gen은 입력일시를 20261226091425(한국 시간) 같은 숫자로 준다.
+   * 그대로 new Date()에 넣으면 밀리초로 읽혀 먼 미래가 되고, 오래된 정보 경고도 뜨지 않는다.
+   */
+  private static parseUpdatedAt(value?: string | number): Date | null {
+    if (!value) return null;
+    const text = String(value).trim();
+    const compact = text.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?$/);
+    const spaced = text.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?$/);
+    const parts = compact ?? spaced;
+    const date = parts
+      ? new Date(`${parts[1]}-${parts[2]}-${parts[3]}T${parts[4]}:${parts[5]}:${parts[6] ?? '00'}+09:00`)
+      : new Date(text);
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   private static parseCoordinates(lat?: string | number, lon?: string | number): Coordinates | null {

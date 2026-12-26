@@ -10,7 +10,7 @@
 export interface EmergencyRoomBedDTO {
   hpid: string;                    // 기관ID
   phpid?: string;                  // 기관코드
-  hvidate?: string;                // 입력일시 (YYYY-MM-DD HH:mm:ss)
+  hvidate?: string | number;       // 입력일시 (한국 시간, 예: 20261226091425)
   hvec?: string;                   // 응급실병상수
   hvoc?: string;                   // 수술실병상수
   hvcc?: string;                   // 신경중환자병상수
