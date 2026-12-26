@@ -184,6 +184,26 @@ describe('HospitalRankingService 점수 구성', () => {
       vi.restoreAllMocks();
     });
 
+    // 회귀 방지: 서울시청 기준 추천 10곳에 88.8km 병원이 들고 1.0km 병원이 빠졌다.
+    it('경로를 모를 때도 병상만 많은 먼 병원보다 가까운 병원을 앞에 둔다', () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      const origin = new Coordinates(37.5663, 126.9779);
+      const at = (id: string, lat: number, lng: number, beds: number, routeDuration?: number) =>
+        new Hospital(id, id, new Coordinates(lat, lng), '주소', '02', null, beds, 0, [], null, true,
+          new Date(), false, false, false, undefined, routeDuration);
+      const far = at('원주', 37.3492, 127.9455, 26);
+      const near = at('적십자', 37.5672, 126.9668, 10);
+
+      expect(HospitalRankingService.rankHospitals([far, near], null, origin).map((h) => h.id))
+        .toEqual(['적십자', '원주']);
+
+      // 먼 병원만 실제 경로가 있어도 순서는 같다.
+      const farRouted = at('원주', 37.3492, 127.9455, 26, 116 * 60);
+      expect(HospitalRankingService.rankHospitals([farRouted, near], null, origin).map((h) => h.id))
+        .toEqual(['적십자', '원주']);
+      vi.restoreAllMocks();
+    });
+
     it('병원이 하나뿐이면 그대로 돌려준다', () => {
       const only = [hospital('only', { routeDuration: 100 })];
 

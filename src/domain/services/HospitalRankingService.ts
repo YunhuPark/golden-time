@@ -1,21 +1,42 @@
 import { Hospital } from '../entities/Hospital';
 import { AIAnalysisContext } from '../types/AIContext';
 import { HospitalAICardService } from './HospitalAICardService';
+import { Coordinates } from '../valueObjects/Coordinates';
+import { estimateTravelSeconds } from './TravelTimeEstimator';
+
+type TravelSecondsOf = (hospital: Hospital) => number | null;
+
+const routeSecondsOf: TravelSecondsOf = (hospital) => hospital.routeDuration ?? null;
 
 /**
  * 응급 상황에서 최적의 병원을 선택하기 위한 점수 기반 랭킹 알고리즘.
  *
  * RED: 복합 대응 자원 적합도를 가장 강하게 반영합니다.
  * YELLOW/기타: 이동시간과 응급실 가용병상을 상대적으로 크게 반영합니다.
+ * 경로를 아직 모르는 병원은 출발 위치가 있으면 직선거리로 어림한 시간을 씁니다.
  * 병상 점수는 E-Gen이 제공하는 실시간 응급실 가용 수(hvec)를 그대로 사용합니다.
  */
 export class HospitalRankingService {
-  static rankHospitals(hospitals: Hospital[], aiContext?: AIAnalysisContext | null): Hospital[] {
+  static rankHospitals(
+    hospitals: Hospital[],
+    aiContext?: AIAnalysisContext | null,
+    origin?: Coordinates | null
+  ): Hospital[] {
     if (hospitals.length <= 1) return hospitals;
+
+    // 경로는 일부 병원만 계산한다. 나머지를 0점으로 두면 병상만 많은 먼 병원이
+    // 앞에 오고, 가까운 병원은 경로를 계산할 후보에도 들지 못한다.
+    const travelSeconds = new Map<Hospital, number | null>(
+      hospitals.map((hospital) => [
+        hospital,
+        hospital.routeDuration ?? (origin ? estimateTravelSeconds(hospital, origin) : null),
+      ])
+    );
+    const travelSecondsOf: TravelSecondsOf = (hospital) => travelSeconds.get(hospital) ?? null;
 
     const hospitalsWithScore = hospitals.map((hospital) => ({
       hospital,
-      score: this.calculateScore(hospital, hospitals, aiContext),
+      score: this.calculateScore(hospital, hospitals, aiContext, travelSecondsOf),
     }));
 
     hospitalsWithScore.sort((a, b) => {
@@ -47,7 +68,8 @@ export class HospitalRankingService {
   private static calculateScore(
     hospital: Hospital,
     allHospitals: Hospital[],
-    aiContext?: AIAnalysisContext | null
+    aiContext?: AIAnalysisContext | null,
+    travelSecondsOf: TravelSecondsOf = routeSecondsOf
   ): number {
     const isRed = aiContext?.triage === 'RED';
     const timeWeight = isRed ? 0.75 : 1.0;
@@ -56,7 +78,7 @@ export class HospitalRankingService {
     const conditionMax = isRed ? 50 : 25;
 
     let score = 0;
-    score += this.calculateTimeScore(hospital, allHospitals) * timeWeight;
+    score += this.calculateTimeScore(hospital, allHospitals, travelSecondsOf) * timeWeight;
     score += this.calculateBedAvailabilityScore(hospital) * bedWeight;
     score += this.calculateTraumaLevelScore(hospital) * traumaWeight;
     score += this.calculateOperatingScore(hospital);
@@ -71,20 +93,25 @@ export class HospitalRankingService {
     return score;
   }
 
-  private static calculateTimeScore(hospital: Hospital, allHospitals: Hospital[]): number {
+  private static calculateTimeScore(
+    hospital: Hospital,
+    allHospitals: Hospital[],
+    travelSecondsOf: TravelSecondsOf = routeSecondsOf
+  ): number {
     const MAX_SCORE = 40;
     // 0초는 경로를 모르는 것이 아니라 바로 옆이라는 뜻이다. falsy로 판단하면
     // 가장 가까운 병원이 시간 점수 0점을 받고 기본 정렬에서 밀린다.
-    if (hospital.routeDuration == null) return 0;
+    const seconds = travelSecondsOf(hospital);
+    if (seconds == null) return 0;
 
-    const hospitalsWithRoute = allHospitals.filter((h) => h.routeDuration != null);
-    if (hospitalsWithRoute.length <= 1) return MAX_SCORE;
+    const known = allHospitals.map(travelSecondsOf).filter((value): value is number => value != null);
+    if (known.length <= 1) return MAX_SCORE;
 
-    const minDuration = Math.min(...hospitalsWithRoute.map((h) => h.routeDuration!));
-    const maxDuration = Math.max(...hospitalsWithRoute.map((h) => h.routeDuration!));
+    const minDuration = Math.min(...known);
+    const maxDuration = Math.max(...known);
     if (minDuration === maxDuration) return MAX_SCORE;
 
-    const normalizedScore = 1 - (hospital.routeDuration - minDuration) / (maxDuration - minDuration);
+    const normalizedScore = 1 - (seconds - minDuration) / (maxDuration - minDuration);
     return normalizedScore * MAX_SCORE;
   }
 

@@ -38,10 +38,10 @@ export class HospitalSortService {
 
     switch (sortOption) {
       case 'RECOMMENDED':
-        return this.sortByRecommended(sortedHospitals, aiContext);
+        return this.sortByRecommended(sortedHospitals, userLocation, aiContext);
 
       case 'TIME':
-        return this.sortByTime(sortedHospitals);
+        return this.sortByTime(sortedHospitals, userLocation);
 
       case 'DISTANCE':
         return this.sortByDistance(sortedHospitals, userLocation);
@@ -57,17 +57,21 @@ export class HospitalSortService {
   /**
    * 추천순 정렬 (AI 점수 기반)
    */
-  private static sortByRecommended(hospitals: Hospital[], aiContext?: AIAnalysisContext | null): Hospital[] {
-    return HospitalRankingService.rankHospitals(hospitals, aiContext);
+  private static sortByRecommended(
+    hospitals: Hospital[],
+    userLocation: Coordinates | null,
+    aiContext?: AIAnalysisContext | null
+  ): Hospital[] {
+    return HospitalRankingService.rankHospitals(hospitals, aiContext, userLocation);
   }
 
   /**
    * 시간순 정렬 (빠른 도착 순)
    * - 경로 정보가 있는 병원 우선
    * - 소요시간이 짧은 순
-   * - 경로 정보 없으면 뒤로
+   * - 경로 정보 없으면 뒤로 보내고, 그 안에서는 가까운 순
    */
-  private static sortByTime(hospitals: Hospital[]): Hospital[] {
+  private static sortByTime(hospitals: Hospital[], userLocation: Coordinates | null): Hospital[] {
     return hospitals.sort((a, b) => {
       // 0초는 "경로 없음"이 아니라 "바로 옆"이다. 나머지 코드와 같은 기준으로
       // 경로 유무를 판단한다.
@@ -75,7 +79,9 @@ export class HospitalSortService {
       const timeB = b.routeDuration ?? null;
 
       // 둘 다 경로 정보 없음
-      if (timeA === null && timeB === null) return 0;
+      if (timeA === null && timeB === null) {
+        return userLocation ? a.distanceFrom(userLocation) - b.distanceFrom(userLocation) : 0;
+      }
 
       // A만 경로 정보 없음 → B가 우선
       if (timeA === null) return 1;

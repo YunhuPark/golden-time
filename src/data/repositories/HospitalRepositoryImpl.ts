@@ -99,7 +99,7 @@ export class HospitalRepositoryImpl implements IHospitalRepository {
         const initialHospitals = HospitalMapper.toDomainList(currentRegionData)
           .filter((hospital) => hospital.coordinates && hospital.distanceFrom(coords) / 1000 <= MAX_DISTANCE_KM)
           .sort((a, b) => a.distanceFrom(coords) - b.distanceFrom(coords));
-        const initialRanked = HospitalRankingService.rankHospitals(initialHospitals, aiContext);
+        const initialRanked = HospitalRankingService.rankHospitals(initialHospitals, aiContext, coords);
         if (initialRanked.length > 0) {
           console.log(`⚡ Publishing ${initialRanked.length} current-region hospitals before neighboring-region enrichment`);
           onInitialResults(initialRanked);
@@ -290,7 +290,7 @@ export class HospitalRepositoryImpl implements IHospitalRepository {
       );
 
       const rankingStartedAt = performance.now();
-      const rankedHospitals = HospitalRankingService.rankHospitals(validHospitals, aiContext);
+      const rankedHospitals = HospitalRankingService.rankHospitals(validHospitals, aiContext, coords);
       if (this.performanceSearchId !== null) {
         recordRankingPerformance(this.performanceSearchId, performance.now() - rankingStartedAt);
       }
