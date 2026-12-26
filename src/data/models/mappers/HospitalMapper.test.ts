@@ -170,3 +170,28 @@ describe('HospitalMapper.toDomainList', () => {
     warn.mockRestore();
   });
 });
+
+describe('HospitalMapper.toDomain — 갱신 시각', () => {
+  // 회귀 방지: 숫자로 온 시각을 밀리초로 읽어 2612년이 됐고, 5분 경과 경고가 뜨지 않았다.
+  it.each([
+    ['숫자', 20261226091425, '2026-12-26T00:14:25.000Z'],
+    ['숫자 문자열', '20261226091425', '2026-12-26T00:14:25.000Z'],
+    ['공백으로 나뉜 문자열', '2026-12-26 09:14:25', '2026-12-26T00:14:25.000Z'],
+    ['시간대가 있는 문자열', '2026-12-26T09:14:25+09:00', '2026-12-26T00:14:25.000Z'],
+  ])('%s 형식을 한국 시간으로 읽는다', (_label, hvidate, expected) => {
+    const hospital = HospitalMapper.toDomain(dto({ bedInfo: { hvidate } }));
+
+    expect(hospital?.lastUpdated.toISOString()).toBe(expected);
+  });
+
+  it('오래된 정보를 오래됐다고 판단한다', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-26T09:20:00+09:00'));
+
+    const hospital = HospitalMapper.toDomain(dto({ bedInfo: { hvidate: 20261226091425 } }));
+
+    expect(hospital?.isDataStale(5)).toBe(true);
+    expect(hospital?.isDataStale(10)).toBe(false);
+    vi.useRealTimers();
+  });
+});

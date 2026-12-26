@@ -505,7 +505,9 @@ export const HomePage: React.FC = () => {
           }}
         >
           <div style={{ fontSize: '13px', color: themeMode === 'dark' ? theme.status.safe : '#1B5E20', flex: 1, transition: 'color 0.3s ease', wordBreak: 'break-all' }}>
-            ✅ 현재 위치: {userLocation.latitude.toFixed(4)}, {userLocation.longitude.toFixed(4)}
+            {error && error.type !== 'STALE_DATA'
+              ? '📍 기본 위치: 서울시청'
+              : `✅ 현재 위치: ${userLocation.latitude.toFixed(4)}, ${userLocation.longitude.toFixed(4)}`}
             {userLocation.accuracy && <div style={{ fontSize: '11px', marginTop: '2px' }}>정확도: ±{Math.round(userLocation.accuracy)}m</div>}
           </div>
           <button
