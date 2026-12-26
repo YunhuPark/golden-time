@@ -39,7 +39,7 @@ export const LocationPermissionPrompt: React.FC<LocationPermissionPromptProps> =
         return {
           icon: '⏱️',
           title: '위치 확인 시간 초과',
-          message: 'GPS 신호를 찾는데 시간이 오래 걸리고 있습니다.',
+          message: '아직 위치를 받지 못했습니다. 위치 권한을 허용하면 내 주변 병원으로 바로 바뀝니다.',
           actionText: '다시 시도',
           showRetry: true,
           instructions: [
