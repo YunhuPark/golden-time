@@ -2,6 +2,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hospital } from '../../domain/entities/Hospital';
 import { Coordinates } from '../../domain/valueObjects/Coordinates';
+import { estimateTravelSeconds } from '../../domain/services/TravelTimeEstimator';
 import { useAppStore } from '../../infrastructure/state/store';
 import { HomePage } from './HomePage';
 
@@ -192,11 +193,20 @@ describe('HomePage Async Route & Unmount Handling', () => {
   });
 
   describe('추천 상위 10곳의 빈 이동시간 채우기', () => {
-    // 가까운 순으로 h0..h39. 실제 시간이 어림보다 훨씬 길면 계산하지 않은 병원이 올라온다.
+    // 가까운 순으로 h0..h39. 일부 병원만 유난히 막히면 그 자리에 계산하지 않은 병원이 올라온다.
+    const origin = new Coordinates(37, 127);
     const nearby = () =>
       Array.from({ length: 40 }, (_, index) => makeHospital(`h${index}`, `H${index}`, undefined, 37 + index * 0.01));
     const slowRoutes = async (_location: unknown, hospitals: Hospital[]) =>
-      hospitals.map((h) => makeHospital(h.id, h.name, 3600 + Number(h.id.slice(1)), h.coordinates.latitude));
+      hospitals.map((h) => {
+        const seconds = Number(h.id.slice(1)) % 5 < 2 ? 7200 : estimateTravelSeconds(h, origin) + 60;
+        return makeHospital(h.id, h.name, seconds, h.coordinates.latitude);
+      });
+    // 모든 길이 똑같이 느린 날. 어림 시간도 함께 늘어나 순서가 바뀌지 않는다.
+    const evenlySlowRoutes = async (_location: unknown, hospitals: Hospital[]) =>
+      hospitals.map((h) =>
+        makeHospital(h.id, h.name, estimateTravelSeconds(h, origin) + 1800, h.coordinates.latitude)
+      );
     const batches = () =>
       mockLoadMoreRouteInfo.mock.calls.map((call) => (call[1] as Hospital[]).map((h) => h.id));
 
@@ -211,6 +221,17 @@ describe('HomePage Async Route & Unmount Handling', () => {
       const ids = batches().flat();
       expect(new Set(ids).size).toBe(ids.length);
       expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(3);
+    });
+
+    it('모든 길이 똑같이 느리면 추가로 계산하지 않는다', async () => {
+      mockFindNearby.mockResolvedValue(nearby());
+      mockLoadMoreRouteInfo.mockImplementation(evenlySlowRoutes);
+
+      render(<HomePage />);
+      await waitFor(() => expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+
+      expect(mockLoadMoreRouteInfo).toHaveBeenCalledTimes(1);
     });
 
     it('경로 계산에 실패한 병원을 다시 부르지 않는다', async () => {
