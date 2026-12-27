@@ -1,5 +1,7 @@
 import React from 'react';
 import { SortOption, SORT_OPTIONS } from '../../../domain/types/SortOption';
+import { useAppStore } from '../../../infrastructure/state/store';
+import { lightTheme, darkTheme } from '../../styles/theme';
 
 interface SortSelectorProps {
   selectedOption: SortOption;
@@ -14,6 +16,9 @@ export const SortSelector: React.FC<SortSelectorProps> = ({
   selectedOption,
   onOptionChange,
 }) => {
+  const { themeMode } = useAppStore();
+  const theme = themeMode === 'light' ? lightTheme : darkTheme;
+
   return (
     <div
       style={{
@@ -24,7 +29,7 @@ export const SortSelector: React.FC<SortSelectorProps> = ({
       <div
         style={{
           fontSize: '13px',
-          color: '#666',
+          color: theme.text.secondary,
           marginBottom: '8px',
           fontWeight: '600',
         }}
@@ -53,9 +58,9 @@ export const SortSelector: React.FC<SortSelectorProps> = ({
                 padding: '12px 8px',
                 fontSize: '14px',
                 fontWeight: isSelected ? '700' : '500',
-                backgroundColor: isSelected ? '#FF3B30' : '#F3F4F6',
+                backgroundColor: isSelected ? '#D70015' : '#F3F4F6',
                 color: isSelected ? '#fff' : '#374151',
-                border: isSelected ? '2px solid #FF3B30' : '2px solid #E5E7EB',
+                border: isSelected ? '2px solid #D70015' : '2px solid #E5E7EB',
                 borderRadius: '8px',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
@@ -64,17 +69,15 @@ export const SortSelector: React.FC<SortSelectorProps> = ({
                 alignItems: 'center',
                 gap: '4px',
               }}
-              aria-label={`${option.label}로 정렬`}
               aria-pressed={isSelected}
             >
-              <div style={{ fontSize: '18px' }}>{option.icon}</div>
+              <div style={{ fontSize: '18px' }} aria-hidden="true">{option.icon}</div>
               <div style={{ fontSize: '14px', fontWeight: '700' }}>
                 {option.label}
               </div>
               <div
                 style={{
                   fontSize: '11px',
-                  opacity: 0.8,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',

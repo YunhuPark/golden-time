@@ -145,7 +145,7 @@ export const EmptyHospitalList: React.FC<EmptyHospitalListProps> = ({
           <span
             className={cn(
               'font-bold text-base',
-              isDark ? 'text-destructive' : 'text-red-700'
+              isDark ? 'text-red-400' : 'text-red-700'
             )}
           >
             긴급 상황이신가요?

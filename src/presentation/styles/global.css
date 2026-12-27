@@ -32,7 +32,7 @@
 
     /* Muted */
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215.4 16.3% 36%;
 
     /* Accent */
     --accent: 210 40% 96.1%;
@@ -81,14 +81,14 @@
 
     /* Muted */
     --muted: 217 19% 18%;
-    --muted-foreground: 218 11% 45%; /* #9AA0A6 */
+    --muted-foreground: 218 11% 65%; /* #9CA3AF */
 
     /* Accent */
     --accent: 217 19% 18%;
     --accent-foreground: 210 40% 98%;
 
     /* Destructive (Critical Red with Glow) */
-    --destructive: 348 100% 50%; /* #FF003D */
+    --destructive: 348 100% 41%; /* #D1002A — 흰 글자와 대비 4.5:1 이상 */
     --destructive-foreground: 210 40% 98%;
 
     /* Border - Subtle */

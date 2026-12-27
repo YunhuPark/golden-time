@@ -111,14 +111,14 @@ export const HospitalList: React.FC<HospitalListProps> = ({
       switch (warning.type) {
         case 'NO_HOSPITALS_FOUND':
         case 'NO_BEDS_AVAILABLE':
-          return { bgColor: '#FF3B30', textColor: '#fff' };
+          return { bgColor: '#D70015', textColor: '#fff' };
         case 'DATA_STALE':
         case 'PARTIAL_COVERAGE':
-          return { bgColor: '#FF9500', textColor: '#fff' };
+          return { bgColor: '#FF9500', textColor: '#000' };
         case 'LOW_ACCURACY':
           return { bgColor: '#FFD60A', textColor: '#000' };
         default:
-          return { bgColor: '#9E9E9E', textColor: '#fff' };
+          return { bgColor: '#616161', textColor: '#fff' };
       }
     };
 
@@ -147,7 +147,7 @@ export const HospitalList: React.FC<HospitalListProps> = ({
               fontSize: '16px',
               fontWeight: '700',
               backgroundColor: '#fff',
-              color: style.bgColor,
+              color: '#212529',
               border: 'none',
               borderRadius: '6px',
               cursor: 'pointer',
@@ -186,15 +186,16 @@ export const HospitalList: React.FC<HospitalListProps> = ({
       </div>
       <div role="list">
         {displayedHospitals.map((hospital) => (
-          <HospitalCard
-            key={hospital.id}
-            hospital={hospital}
-            userLocation={userLocation}
-            aiContext={aiContext}
-            routeStatus={routeCalcStatus?.[hospital.id]}
-            specialtyInfo={specialtiesReady ? HospitalSpecialtyService.getSpecialtyInfo(hospital) : null}
-            onClick={() => onHospitalClick?.(hospital)}
-          />
+          <div role="listitem" key={hospital.id}>
+            <HospitalCard
+              hospital={hospital}
+              userLocation={userLocation}
+              aiContext={aiContext}
+              routeStatus={routeCalcStatus?.[hospital.id]}
+              specialtyInfo={specialtiesReady ? HospitalSpecialtyService.getSpecialtyInfo(hospital) : null}
+              onClick={() => onHospitalClick?.(hospital)}
+            />
+          </div>
         ))}
       </div>
       {displayCount < sortedHospitals.length && (
@@ -230,7 +231,7 @@ export const HospitalList: React.FC<HospitalListProps> = ({
         style={{
           textAlign: 'center',
           padding: '20px',
-          color: '#999',
+          color: theme.text.secondary,
           fontSize: '13px',
           borderTop: '1px solid #eee',
           marginTop: '20px',
@@ -238,7 +239,7 @@ export const HospitalList: React.FC<HospitalListProps> = ({
       >
         <p style={{ margin: 0 }}>실제 병상 가용 현황은 병원에 직접 문의하시기 바랍니다.</p>
         <p style={{ margin: '8px 0 0' }}>
-          응급 상황 시 <strong style={{ color: '#FF3B30' }}>119</strong>에 먼저 연락하세요.
+          응급 상황 시 <strong style={{ color: theme.text.primary }}>119</strong>에 먼저 연락하세요.
         </p>
       </div>
     </div>

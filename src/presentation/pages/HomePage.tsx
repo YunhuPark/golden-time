@@ -105,7 +105,10 @@ export const HomePage: React.FC = () => {
   }, [authUser, setUser]);
 
   useEffect(() => {
-    document.body.setAttribute('data-theme', themeMode);
+    // index.html이 <html>에 dark를 지정해 두므로 같은 자리에서 바꿔야 색 변수(:root)가 함께 바뀐다.
+    // <body>에만 지정하면 밝은 화면에서도 어두운 화면용 글자색이 남아 병원 이름이 보이지 않는다.
+    document.documentElement.setAttribute('data-theme', themeMode);
+    document.documentElement.classList.toggle('dark', themeMode === 'dark');
   }, [themeMode]);
 
   const handleLogout = async () => {
@@ -438,7 +441,7 @@ export const HomePage: React.FC = () => {
                   padding: '6px 12px',
                   fontSize: '13px',
                   fontWeight: '600',
-                  backgroundColor: '#FF3B30',
+                  backgroundColor: '#D70015',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '6px',
@@ -490,7 +493,7 @@ export const HomePage: React.FC = () => {
           height: '54px',
           fontSize: '18px',
           fontWeight: '700',
-          backgroundColor: '#FF3B30',
+          backgroundColor: '#D70015',
           color: '#fff',
           border: 'none',
           borderRadius: '10px',
@@ -498,7 +501,7 @@ export const HomePage: React.FC = () => {
           cursor: 'pointer',
           boxShadow: '0 3px 10px rgba(255, 59, 48, 0.3)',
         }}
-        aria-label="119 긴급 전화"
+        aria-label="119 구급대 호출"
       >
         🚨 119 구급대 호출
       </button>
@@ -537,7 +540,7 @@ export const HomePage: React.FC = () => {
               padding: '6px 10px',
               fontSize: '13px',
               fontWeight: '600',
-              backgroundColor: isLoadingHospitals ? '#ccc' : '#007AFF',
+              backgroundColor: isLoadingHospitals ? '#6B7280' : '#0062CC',
               color: '#fff',
               border: 'none',
               borderRadius: '6px',
@@ -608,8 +611,8 @@ export const HomePage: React.FC = () => {
             padding: '12px 8px',
             fontSize: '14px',
             fontWeight: showMapView ? '400' : '700',
-            backgroundColor: showMapView ? '#F3F4F6' : '#FF3B30',
-            color: showMapView ? '#6B7280' : '#fff',
+            backgroundColor: showMapView ? '#F3F4F6' : '#D70015',
+            color: showMapView ? '#4B5563' : '#fff',
             border: 'none',
             borderRadius: '8px',
             cursor: 'pointer',
@@ -627,8 +630,8 @@ export const HomePage: React.FC = () => {
             padding: '12px 8px',
             fontSize: '14px',
             fontWeight: showMapView ? '700' : '400',
-            backgroundColor: showMapView ? '#FF3B30' : '#F3F4F6',
-            color: showMapView ? '#fff' : '#6B7280',
+            backgroundColor: showMapView ? '#D70015' : '#F3F4F6',
+            color: showMapView ? '#fff' : '#4B5563',
             border: 'none',
             borderRadius: '8px',
             cursor: 'pointer',
