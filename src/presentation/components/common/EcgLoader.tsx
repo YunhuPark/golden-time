@@ -170,7 +170,7 @@ export function EcgLoader({
       </div>
 
       {/* 하단 서브타이틀 */}
-      <p className="absolute bottom-5 text-[9px] sm:text-[10px] text-muted-foreground/60 m-0 font-mono tracking-wider px-4 text-center">
+      <p className="absolute bottom-5 text-[9px] sm:text-[10px] text-muted-foreground m-0 font-mono tracking-wider px-4 text-center">
         EMERGENCY MEDICAL INFORMATION SYSTEM v2.0
       </p>
     </div>

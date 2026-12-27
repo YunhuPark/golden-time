@@ -110,13 +110,13 @@ export const HospitalCard: React.FC<HospitalCardProps> = ({
   const getStatusStyles = () => {
     switch (status) {
       case AvailabilityStatus.AVAILABLE:
-        return { borderClass: 'border-safe', bgClass: isDark ? 'bg-safe/10' : 'bg-green-50', textClass: isDark ? 'text-safe' : 'text-green-900', label: '가용', badgeBg: 'bg-safe' };
+        return { borderClass: 'border-safe', bgClass: isDark ? 'bg-safe/10' : 'bg-green-50', textClass: isDark ? 'text-safe' : 'text-green-900', label: '가용', badgeBg: 'bg-safe text-black' };
       case AvailabilityStatus.LIMITED:
-        return { borderClass: 'border-warning', bgClass: isDark ? 'bg-warning/10' : 'bg-amber-50', textClass: isDark ? 'text-warning' : 'text-amber-900', label: '제한', badgeBg: 'bg-warning' };
+        return { borderClass: 'border-warning', bgClass: isDark ? 'bg-warning/10' : 'bg-amber-50', textClass: isDark ? 'text-warning' : 'text-amber-900', label: '제한', badgeBg: 'bg-warning text-black' };
       case AvailabilityStatus.FULL:
-        return { borderClass: 'border-critical', bgClass: isDark ? 'bg-critical/10' : 'bg-red-50', textClass: isDark ? 'text-critical' : 'text-red-900', label: '0병상', badgeBg: 'bg-critical' };
+        return { borderClass: 'border-critical', bgClass: isDark ? 'bg-critical/10' : 'bg-red-50', textClass: isDark ? 'text-critical' : 'text-red-900', label: '0병상', badgeBg: 'bg-red-700 text-white' };
       default:
-        return { borderClass: 'border-border', bgClass: isDark ? 'bg-muted-foreground/10' : 'bg-muted', textClass: 'text-muted-foreground', label: '확인 필요', badgeBg: 'bg-muted-foreground' };
+        return { borderClass: 'border-border', bgClass: isDark ? 'bg-muted-foreground/10' : 'bg-muted', textClass: 'text-muted-foreground', label: '확인 필요', badgeBg: 'bg-gray-600 text-white' };
     }
   };
 
@@ -252,7 +252,7 @@ export const HospitalCard: React.FC<HospitalCardProps> = ({
         'rounded-lg sm:rounded-xl p-3 sm:p-4 mb-2 sm:mb-3 transition-all duration-300',
         'border-2 sm:border-4', styles.borderClass, styles.bgClass,
         onClick && 'cursor-pointer hover:shadow-lg',
-        status === AvailabilityStatus.FULL && 'opacity-70',
+        status === AvailabilityStatus.FULL && 'opacity-90',
         isDark && 'glass'
       )}
       role="article"
@@ -272,11 +272,11 @@ export const HospitalCard: React.FC<HospitalCardProps> = ({
           <h3 className="text-lg sm:text-xl font-bold text-foreground m-0 flex-1 min-w-0 break-words">{hospital.name}</h3>
           <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
             {routeStatus === 'CALCULATING' ? (
-              <span className={cn('text-sm sm:text-base font-bold whitespace-nowrap animate-pulse', isDark ? 'text-info/70' : 'text-[#1E88E5]/70')}>🚗 경로 계산 중</span>
+              <span className={cn('text-sm sm:text-base font-bold whitespace-nowrap animate-pulse', isDark ? 'text-info/70' : 'text-[#0B5CAD]')}>🚗 경로 계산 중</span>
             ) : routeStatus === 'FAILED' || routeDurationMinutes == null ? (
               <span className="text-sm sm:text-base font-medium text-muted-foreground whitespace-nowrap">🚗 경로 시간 확인 필요</span>
             ) : (
-              <span className={cn('text-base sm:text-lg font-bold whitespace-nowrap', isDark ? 'text-info' : 'text-[#1E88E5]')}>🚗 {routeDurationMinutes}분</span>
+              <span className={cn('text-base sm:text-lg font-bold whitespace-nowrap', isDark ? 'text-info' : 'text-[#0B5CAD]')}>🚗 {routeDurationMinutes}분</span>
             )}
             {distance && <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">{distance}km</span>}
           </div>
@@ -296,12 +296,12 @@ export const HospitalCard: React.FC<HospitalCardProps> = ({
           <span className={cn('text-xl sm:text-2xl font-bold', styles.textClass)}>{hospital.availableBeds}</span>
           <span className="text-sm sm:text-base text-muted-foreground">응급실 가용병상</span>
         </div>
-        <span className={cn('text-xs sm:text-sm font-semibold px-2 py-1 rounded text-white', styles.badgeBg)}>{styles.label}</span>
+        <span className={cn('text-xs sm:text-sm font-semibold px-2 py-1 rounded', styles.badgeBg)}>{styles.label}</span>
         {hospital.icuAvailableBeds > 0 && (
-          <span className="text-[11px] sm:text-xs px-2 py-1 rounded border border-blue-500/50 text-blue-300">일반 ICU {hospital.icuAvailableBeds}</span>
+          <span className="text-[11px] sm:text-xs px-2 py-1 rounded border border-blue-500/50 text-blue-800 dark:text-blue-300">일반 ICU {hospital.icuAvailableBeds}</span>
         )}
         {hospital.neuroIcuAvailableBeds > 0 && (
-          <span className="text-[11px] sm:text-xs px-2 py-1 rounded border border-violet-500/50 text-violet-300">신경 ICU {hospital.neuroIcuAvailableBeds}</span>
+          <span className="text-[11px] sm:text-xs px-2 py-1 rounded border border-violet-500/50 text-violet-800 dark:text-violet-300">신경 ICU {hospital.neuroIcuAvailableBeds}</span>
         )}
       </div>
 
@@ -332,7 +332,7 @@ export const HospitalCard: React.FC<HospitalCardProps> = ({
         </div>
       )}
       {estimatedArrivalTime && (
-        <div className={cn('text-xs sm:text-sm font-semibold mb-3 p-2 rounded-md', isDark ? 'text-info bg-info/10' : 'text-[#1E88E5] bg-blue-50')}>
+        <div className={cn('text-xs sm:text-sm font-semibold mb-3 p-2 rounded-md', isDark ? 'text-info bg-info/10' : 'text-[#0B5CAD] bg-blue-50')}>
           ⏱️ 예상 도착: {estimatedArrivalTime.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
         </div>
       )}
@@ -340,14 +340,14 @@ export const HospitalCard: React.FC<HospitalCardProps> = ({
       <div className="flex gap-1.5 sm:gap-2 mt-3">
         <Button onClick={handleFavoriteToggle} disabled={favoriteLoading} variant={isFavorite ? 'destructive' : 'outline'} size="lg" className={cn('w-12 sm:w-14 h-10 sm:h-12 text-lg sm:text-xl', !isFavorite && isDark && 'bg-secondary')} aria-label={isFavorite ? '즐겨찾기 제거' : '즐겨찾기 추가'}>{isFavorite ? '⭐' : '☆'}</Button>
         <Button onClick={handleCall} variant="info" size="lg" className="flex-1 h-10 sm:h-12 text-sm sm:text-base font-semibold" aria-label={`${hospital.name} 전화 걸기`}>📞 전화</Button>
-        <Button onClick={handleNavigate} variant="warning" size="lg" className="flex-1 h-10 sm:h-12 text-sm sm:text-base font-semibold" aria-label={`${hospital.name} 경로 안내`}>🗺️ 길안내</Button>
+        <Button onClick={handleNavigate} variant="warning" size="lg" className="flex-1 h-10 sm:h-12 text-sm sm:text-base font-semibold" aria-label={`${hospital.name} 길안내`}>🗺️ 길안내</Button>
       </div>
 
       <div className="text-[10px] sm:text-xs text-muted-foreground text-center mt-2">
         E-Gen 실시간 응급의료 가용자원 · 갱신 {hospital.lastUpdated.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
       </div>
       {hospital.isDataStale(5) && (
-        <div className={cn('text-xs text-center mt-1', isDark ? 'text-warning' : 'text-orange-500')}>⚠️ 정보가 5분 이상 지났습니다</div>
+        <div className={cn('text-xs text-center mt-1', isDark ? 'text-warning' : 'text-orange-800')}>⚠️ 정보가 5분 이상 지났습니다</div>
       )}
 
       <SessionExpiredModal isOpen={showSessionModal} onClose={() => setShowSessionModal(false)} intendedAction="즐겨찾기" onRelogin={handleRelogin} />

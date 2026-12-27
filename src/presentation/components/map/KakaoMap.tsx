@@ -426,7 +426,7 @@ export function KakaoMap({
             <p
               className={cn(
                 'font-bold text-lg mb-2',
-                themeMode === 'dark' ? 'text-destructive' : 'text-red-600'
+                themeMode === 'dark' ? 'text-red-400' : 'text-red-600'
               )}
             >
               지도를 불러올 수 없습니다

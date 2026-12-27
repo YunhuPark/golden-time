@@ -115,7 +115,7 @@ export const LocationPermissionPrompt: React.FC<LocationPermissionPromptProps> =
           <h3
             className={cn(
               'text-base font-bold mb-1',
-              isDark ? 'text-destructive' : 'text-red-700'
+              isDark ? 'text-red-400' : 'text-red-700'
             )}
           >
             {content.title}
