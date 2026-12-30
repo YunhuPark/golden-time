@@ -34,6 +34,15 @@ describe('Coordinates.distanceTo', () => {
 });
 
 describe('Coordinates 유효성 검사', () => {
+  it.each([NaN, Infinity, -Infinity, undefined, null, '37'])('rejects non-finite or non-numeric coordinates: %s', (value) => {
+    expect(() => new Coordinates(value as number, 127)).toThrow();
+    expect(() => new Coordinates(37, value as number)).toThrow();
+  });
+
+  it.each([NaN, Infinity, -Infinity, null, '10'])('rejects invalid accuracy: %s', (value) => {
+    expect(() => new Coordinates(37, 127, value as number)).toThrow();
+  });
+
   it.each([
     ['위도가 범위를 넘으면', 91, 126.9779],
     ['위도가 범위보다 작으면', -91, 126.9779],

@@ -36,6 +36,31 @@ const dto = (overrides: {
       } as NonNullable<CombinedHospitalDTO['bedInfo']>),
 });
 
+describe('HospitalMapper external numeric validation', () => {
+  it.each(['35.1junk', '126.8 trailing', '0x23', '', ' ', 'NaN', 'Infinity'])('rejects incomplete coordinate numbers: %s', (value) => {
+    expect(HospitalMapper.toDomain(dto({ basicInfo: { wgs84Lat: value } }))).toBeNull();
+    expect(HospitalMapper.toDomain(dto({ basicInfo: { wgs84Lon: value } }))).toBeNull();
+  });
+
+  it.each(['5beds', '2.5', 'Infinity', 'NaN', '9007199254740992', '0x10'])('does not invent available resources from %s', (value) => {
+    const hospital = HospitalMapper.toDomain(dto({ bedInfo: { hvec: value, hvicc: value, hvcc: value, hvoc: value } }));
+    expect(hospital?.availableBeds).toBe(0);
+    expect(hospital?.icuAvailableBeds).toBe(0);
+    expect(hospital?.neuroIcuAvailableBeds).toBe(0);
+    expect(hospital?.hasSurgery).toBe(false);
+  });
+
+  it('preserves complete decimal coordinates, counts and zero availability', () => {
+    const hospital = HospitalMapper.toDomain(dto({ basicInfo: { wgs84Lat: ' 35.1524 ', wgs84Lon: '126.8539' },
+      bedInfo: { hvec: '0', hvicc: ' 12 ', hvcc: '3', hvoc: '-1' } }));
+    expect(hospital?.coordinates.latitude).toBe(35.1524);
+    expect(hospital?.availableBeds).toBe(0);
+    expect(hospital?.icuAvailableBeds).toBe(12);
+    expect(hospital?.neuroIcuAvailableBeds).toBe(3);
+    expect(hospital?.hasSurgery).toBe(false);
+  });
+});
+
 describe('HospitalMapper.toDomain — 좌표', () => {
   it('유효한 좌표를 그대로 사용한다', () => {
     const hospital = HospitalMapper.toDomain(dto());

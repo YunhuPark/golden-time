@@ -12,13 +12,13 @@ export class Coordinates {
   }
 
   private validate(): void {
-    if (this.latitude < -90 || this.latitude > 90) {
+    if (!Number.isFinite(this.latitude) || this.latitude < -90 || this.latitude > 90) {
       throw new Error(`Invalid latitude: ${this.latitude}. Must be between -90 and 90.`);
     }
-    if (this.longitude < -180 || this.longitude > 180) {
+    if (!Number.isFinite(this.longitude) || this.longitude < -180 || this.longitude > 180) {
       throw new Error(`Invalid longitude: ${this.longitude}. Must be between -180 and 180.`);
     }
-    if (this.accuracy !== undefined && this.accuracy < 0) {
+    if (this.accuracy !== undefined && (!Number.isFinite(this.accuracy) || this.accuracy < 0)) {
       throw new Error(`Invalid accuracy: ${this.accuracy}. Must be non-negative.`);
     }
   }
