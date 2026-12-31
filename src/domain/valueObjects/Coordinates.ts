@@ -37,7 +37,9 @@ export class Coordinates {
     const a =
       Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
       Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    // 반대편 지점에서는 반올림 오차로 a가 1을 아주 조금 넘을 수 있다.
+    const boundedA = Math.max(0, Math.min(1, a));
+    const c = 2 * Math.atan2(Math.sqrt(boundedA), Math.sqrt(1 - boundedA));
 
     return R * c; // 미터
   }

@@ -5,6 +5,22 @@ const SEOUL_CITY_HALL = new Coordinates(37.5663, 126.9779);
 const GWANGJU_HOSPITAL = new Coordinates(35.1524229, 126.8539184);
 
 describe('Coordinates.distanceTo', () => {
+  it.each([
+    [-88.2, 0, 88.2, 180],
+    [88.2, 180, -88.2, 0],
+    [-88.2, 0, 88.2, 179.9999999],
+    [90, 0, -90, 180],
+  ])('keeps antipodal distances finite: (%s,%s) → (%s,%s)', (lat1, lon1, lat2, lon2) => {
+    const first = new Coordinates(lat1, lon1);
+    const second = new Coordinates(lat2, lon2);
+    const distance = first.distanceTo(second);
+    expect(Number.isFinite(distance)).toBe(true);
+    expect(distance).toBeGreaterThanOrEqual(0);
+    expect(distance).toBeLessThanOrEqual(Math.PI * 6371e3);
+    expect(distance).toBeCloseTo(Math.PI * 6371e3, 0);
+    expect(second.distanceTo(first)).toBeCloseTo(distance, 6);
+  });
+
   it('서울시청과 광주 병원 사이 거리를 미터로 계산한다', () => {
     // 실제 직선거리 약 268.6km
     expect(SEOUL_CITY_HALL.distanceTo(GWANGJU_HOSPITAL)).toBeCloseTo(268_640, -2);
