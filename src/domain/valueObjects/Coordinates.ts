@@ -12,13 +12,13 @@ export class Coordinates {
   }
 
   private validate(): void {
-    if (this.latitude < -90 || this.latitude > 90) {
+    if (!Number.isFinite(this.latitude) || this.latitude < -90 || this.latitude > 90) {
       throw new Error(`Invalid latitude: ${this.latitude}. Must be between -90 and 90.`);
     }
-    if (this.longitude < -180 || this.longitude > 180) {
+    if (!Number.isFinite(this.longitude) || this.longitude < -180 || this.longitude > 180) {
       throw new Error(`Invalid longitude: ${this.longitude}. Must be between -180 and 180.`);
     }
-    if (this.accuracy !== undefined && this.accuracy < 0) {
+    if (this.accuracy !== undefined && (!Number.isFinite(this.accuracy) || this.accuracy < 0)) {
       throw new Error(`Invalid accuracy: ${this.accuracy}. Must be non-negative.`);
     }
   }
@@ -37,7 +37,9 @@ export class Coordinates {
     const a =
       Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
       Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    // 반대편 지점에서는 반올림 오차로 a가 1을 아주 조금 넘을 수 있다.
+    const boundedA = Math.max(0, Math.min(1, a));
+    const c = 2 * Math.atan2(Math.sqrt(boundedA), Math.sqrt(1 - boundedA));
 
     return R * c; // 미터
   }

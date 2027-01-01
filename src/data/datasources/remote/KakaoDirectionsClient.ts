@@ -60,6 +60,9 @@ const ROUTE_CACHE_MAX_ENTRIES = 100;
 const routeCache = new Map<string, RouteCacheEntry>();
 const routeRequestsInFlight = new Map<string, Promise<RouteInfo | null>>();
 
+const isNonnegativeFinite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
 const buildRouteCacheKey = (
   origin: { latitude: number; longitude: number },
   destination: { latitude: number; longitude: number },
@@ -84,16 +87,16 @@ export class KakaoDirectionsClient {
     destination: { latitude: number; longitude: number },
     priority: RoutePriority = 'RECOMMEND'
   ): Promise<RouteInfo | null> {
+    if (!this.isValidCoordinate(origin) || !this.isValidCoordinate(destination)) {
+      console.error('getRouteInfo: Invalid coordinates', { origin, destination });
+      return null;
+    }
+
     if (
       origin.latitude === destination.latitude &&
       origin.longitude === destination.longitude
     ) {
       return { distance: 0, duration: 0, taxiFare: 0, tollFare: 0 };
-    }
-
-    if (!this.isValidCoordinate(origin) || !this.isValidCoordinate(destination)) {
-      console.error('getRouteInfo: Invalid coordinates', { origin, destination });
-      return null;
     }
 
     const cacheKey = buildRouteCacheKey(origin, destination, priority);
@@ -152,7 +155,7 @@ export class KakaoDirectionsClient {
       }
 
       const { summary } = firstRoute;
-      if (!summary || typeof summary.distance !== 'number' || typeof summary.duration !== 'number') {
+      if (!summary || !isNonnegativeFinite(summary.distance) || !isNonnegativeFinite(summary.duration)) {
         console.error('getRouteInfo: Invalid summary data', summary);
         return null;
       }
@@ -160,8 +163,8 @@ export class KakaoDirectionsClient {
       return {
         distance: summary.distance,
         duration: summary.duration,
-        taxiFare: summary.fare?.taxi || 0,
-        tollFare: summary.fare?.toll || 0,
+        taxiFare: isNonnegativeFinite(summary.fare?.taxi) ? summary.fare.taxi : 0,
+        tollFare: isNonnegativeFinite(summary.fare?.toll) ? summary.fare.toll : 0,
       };
     } catch (error) {
       console.error('getRouteInfo failed:', error);
@@ -224,7 +227,7 @@ export class KakaoDirectionsClient {
 
   private isValidCoordinate(coord: { latitude: number; longitude: number }): boolean {
     const { latitude, longitude } = coord;
-    if (Number.isNaN(latitude) || Number.isNaN(longitude)) return false;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
     if (latitude < -90 || latitude > 90) return false;
     if (longitude < -180 || longitude > 180) return false;
     return true;

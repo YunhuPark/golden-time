@@ -86,10 +86,9 @@ export class HospitalMapper {
   }
 
   private static parseCoordinates(lat?: string | number, lon?: string | number): Coordinates | null {
-    if (!lat || !lon) return null;
-    const latitude = typeof lat === 'string' ? parseFloat(lat) : lat;
-    const longitude = typeof lon === 'string' ? parseFloat(lon) : lon;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    const latitude = this.toFiniteNumber(lat);
+    const longitude = this.toFiniteNumber(lon);
+    if (latitude === null || longitude === null) return null;
     if (latitude === 0 || longitude === 0) return null;
     if (latitude < 33 || latitude > 39 || longitude < 124 || longitude > 132) return null;
     try {
@@ -99,9 +98,19 @@ export class HospitalMapper {
     }
   }
 
+  private static toFiniteNumber(value: unknown): number | null {
+    if (typeof value === 'string') {
+      const text = value.trim();
+      // Read the complete decimal value, never a numeric prefix or a hex literal.
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
+      value = Number(text);
+    }
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  }
+
   private static toCount(value?: string): number {
-    const parsed = parseInt(value || '0', 10);
-    return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+    const parsed = this.toFiniteNumber(value);
+    return parsed !== null && Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 0;
   }
 
   /**
